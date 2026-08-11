@@ -1,55 +1,97 @@
-# Driver Cash Envelope Tracking System
+# EnvelopeTrack
 
-Management-approval prototype for a complete driver-to-operator cash-envelope workflow. It uses a Blazor Interactive Server UI, ASP.NET Core Identity, EF Core, SQLite, server-side business rules, opaque public references, audited state changes, and responsive/print-specific styling. All data and identities are fictional.
+> Driver Cash Envelope Tracking System - management approval prototype
 
-> Environment note: the requested .NET 10 SDK was not available on the build computer, so this runnable prototype targets .NET 9. Install .NET 9 SDK (9.0.3xx or newer). Moving to .NET 10 is expected to be a target-framework and package-version upgrade.
+EnvelopeTrack demonstrates a secure, auditable workflow for preparing, printing, receiving, and tracking driver cash envelopes. It is a fictional prototype and is not an official TTC product.
 
-## Run locally
+![EnvelopeTrack driver kiosk](docs/images/kiosk-home.png)
+
+## What the prototype demonstrates
+
+- Touch-friendly driver identification and identity confirmation
+- One envelope per driver per Toronto business date
+- Opaque public references that contain no badge or driver information
+- Print-ready 4 x 2-inch Code 128 labels
+- Operator barcode receiving and duplicate-scan protection
+- Transaction search, envelope details, and audit history
+- Manager dashboard and prototype driver administration
+- ASP.NET Core Identity with Operator, Manager, and Administrator roles
+
+## Quick start
+
+Requirements: Windows and the .NET 9 SDK.
 
 ```powershell
+git clone <your-repository-url>
+cd TTC
 $env:DOTNET_CLI_HOME="$PWD\.dotnet"
 dotnet restore EnvelopeTracker.sln --configfile NuGet.Config
 dotnet ef database update --project src\EnvelopeTracker.Web
-dotnet run --project src\EnvelopeTracker.Web --launch-profile http
+dotnet run --project src\EnvelopeTracker.Web --urls http://127.0.0.1:5072
 ```
 
-Open `http://localhost:5072`. The database is `src/EnvelopeTracker.Web/Data/app.db`; migrations and demo seeding run automatically on startup. Run tests with `dotnet test EnvelopeTracker.sln`.
+Open [http://127.0.0.1:5072](http://127.0.0.1:5072). Stop the application with `Ctrl+C` before rebuilding.
 
-## Demo credentials
+For screenshots, troubleshooting, database reset instructions, and a complete demonstration walkthrough, read **[Getting started](docs/GETTING-STARTED.md)**.
+
+## Demo access
 
 | Role | Email | Password |
 |---|---|---|
-| Operator | operator@demo.local | Demo!Operator27 |
-| Manager | manager@demo.local | Demo!Manager27 |
-| Administrator | admin@demo.local | Demo!Admin27 |
+| Operator | `operator@demo.local` | `Demo!Operator27` |
+| Manager | `manager@demo.local` | `Demo!Manager27` |
+| Administrator | `admin@demo.local` | `Demo!Admin27` |
 
-Active badges include `482105`, `482106`, and `482107`. Inactive badges include `482118` and `482119`. Seeded references include `CE-<today>-7K4M9Q` and `CE-<today>-8N5R2W` (the date portion follows Toronto time).
+Sample active badges: `482105`, `482106`, `482107`  
+Sample inactive badges: `482118`, `482119`
 
-## Architecture and assumptions
+![EnvelopeTrack staff sign-in](docs/images/staff-sign-in.png)
 
-The prototype uses a compact single web project while separating domain models, EF persistence, application services, Identity, and UI components. `IEnvelopeService` owns generation, print, receive, cancellation, audit, time-zone, and transition rules. Unique database indexes protect badge, public-reference, and driver/business-date invariants. UTC timestamps and Toronto `DateOnly` business dates are stored. Badge format is assumed to be 6–10 digits. Scanner input is assumed to be a keyboard wedge that sends Enter.
+## Workflow at a glance
 
-The kiosk’s failed-lookups are deliberately generic. Badge values are masked outside initial entry. Barcodes/references contain no badge or driver data. Staff registration is not part of the demo workflow; seeded accounts are used. Browser print APIs cannot confirm physical printer success, so the user must explicitly confirm or use the development simulation action. No cash amounts are captured.
+```mermaid
+flowchart LR
+    A[Driver enters badge] --> B[Confirms identity]
+    B --> C[Envelope generated]
+    C --> D[Code 128 label printed]
+    D --> E[Operator scans envelope]
+    E --> F[Envelope received]
+    F --> G[Manager reviews dashboard and audit]
+```
 
-## Five-minute demonstration
+## Technology
 
-1. Open `/kiosk`, enter `482105`, and confirm the fictional driver.
-2. Generate today’s opaque reference, preview the 4×2 label, print/simulate, and finish.
-3. Repeat with the same badge to demonstrate the daily uniqueness message.
-4. Sign in as Operator, open `/receiving`, scan/type the new reference, and receive it. Scan again to show duplicate protection.
-5. Sign in as Manager, open `/dashboard`, then `/search`, record details, audit history, and `/drivers`.
+- .NET 9 and ASP.NET Core Blazor Interactive Server
+- C# and Entity Framework Core
+- SQLite
+- ASP.NET Core Identity
+- Bootstrap 5 with custom offline CSS
+- Locally generated Code 128 SVG barcodes
+- xUnit
 
-## Demo reset
+The original specification requested .NET 10, but this development computer only had .NET 9 installed. The application is structured so a future target-framework upgrade is straightforward.
 
-Stop the development app, remove only `src/EnvelopeTracker.Web/Data/app.db`, then run the application again. Migrations and fictional demo data are recreated. This manual reset is intentionally unavailable in Production.
+## Security and privacy highlights
 
-## Known prototype limitations
+- Barcodes encode only an opaque public reference.
+- Badge values are masked outside initial entry and authorized administration.
+- Cash amounts are never collected.
+- UTC timestamps are stored and Toronto business dates are handled explicitly.
+- Database constraints enforce reference and daily-envelope uniqueness.
+- Important state changes create safe audit events.
+- Staff functionality is protected by role policies.
 
-- Targets .NET 9 due to the installed SDK constraint.
-- The visual barcode preview is locally rendered; production should use a verified Code 128 library/printer pipeline and scan validation.
-- Browser printing cannot prove that a physical label printed.
-- Rate limiting is limited to server validation boundaries; a distributed/production deployment needs durable rate-limit telemetry.
-- No official employee system, payroll, cash amount, email, cloud hosting, offline queue, or printer integration.
-- Staff lifecycle UI is omitted; seeded Identity accounts demonstrate authorization.
+## Documentation
 
-See [security notes](docs/SECURITY-NOTES.md), [production roadmap](docs/PRODUCTION-ROADMAP.md), and the standalone [demo script](docs/DEMO-SCRIPT.md).
+- [Getting started](docs/GETTING-STARTED.md)
+- [Five-minute demo script](docs/DEMO-SCRIPT.md)
+- [Security notes](docs/SECURITY-NOTES.md)
+- [Production roadmap](docs/PRODUCTION-ROADMAP.md)
+
+## Prototype limitations
+
+- Demonstration data and local seeded accounts only
+- No official employee, payroll, cash-handling, or printer integration
+- Browser printing cannot confirm physical printer success
+- A production deployment requires centralized identity, hosting, monitoring, privacy review, retention rules, security testing, and managed printer integration
+
