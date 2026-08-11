@@ -1,0 +1,12 @@
+@inherits LayoutComponentBase
+<div class="kiosk-appbar">
+ <a href="/" class="kiosk-brand" aria-label="EnvelopeTrack kiosk home"><span class="brand-mark">E</span><span><b>EnvelopeTrack</b><small>Driver cash operations</small></span></a>
+ <AuthorizeView Context="session">
+  <Authorized>
+   <details class="system-menu"><summary aria-label="Open system menu"><span></span><span></span><span></span></summary><nav aria-label="System navigation"><div class="menu-identity"><span>@Initial(session.User.Identity?.Name)</span><div><b>@session.User.Identity?.Name</b><small>Signed in</small></div></div><strong>Staff tools</strong><a href="/receiving">Receive envelopes</a><a href="/search">Search transactions</a><AuthorizeView Roles="Manager,Administrator"><a href="/dashboard">Manager dashboard</a><a href="/drivers">Driver administration</a></AuthorizeView><hr/><a href="/Account/Manage">My account</a><form action="Account/Logout" method="post"><AntiforgeryToken/><button type="submit">Sign out</button></form><small>Management prototype<br/>Demonstration data only</small></nav></details>
+  </Authorized>
+  <NotAuthorized><a class="kiosk-signin" href="/Account/Login?returnUrl=%2Freceiving"><span aria-hidden="true">↪</span> Staff sign in</a></NotAuthorized>
+ </AuthorizeView>
+</div>
+@Body
+@code { static string Initial(string? value)=>string.IsNullOrWhiteSpace(value)?"S":value[..1].ToUpperInvariant(); }

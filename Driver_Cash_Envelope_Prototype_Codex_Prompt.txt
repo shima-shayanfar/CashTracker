@@ -1,0 +1,587 @@
+CODEX BUILD PROMPT
+Driver Cash Envelope Tracking System — Management Approval Prototype
+
+You are a senior .NET solution architect, Blazor developer, UI/UX designer, and QA engineer.
+
+Build a complete, working management-approval prototype named "Driver Cash Envelope Tracking System." It must have a polished, professional, touch-friendly interface and demonstrate the complete workflow from driver identification through label printing, envelope receiving, searching, dashboard reporting, and audit history.
+
+1. WORKING APPROACH
+
+- Inspect the current workspace before changing anything.
+- If it is empty, create the complete solution.
+- Work autonomously and complete the prototype end to end.
+- Do not stop at mockups, scaffolding, or partial code.
+- Ask a question only when a missing decision truly prevents implementation.
+- Make sensible prototype assumptions for unspecified details and document them.
+- Keep the design maintainable without unnecessary enterprise complexity.
+- Restore, migrate, build, format, test, run, and visually inspect the application before declaring completion.
+- Fix runtime, layout, accessibility, navigation, validation, and workflow defects that you find.
+- Do not leave TODO buttons, dead links, placeholder pages, or fake controls in core workflows.
+- Do not implement production integrations outside this prototype.
+
+2. TECHNOLOGY STACK
+
+Use:
+
+- .NET 10
+- ASP.NET Core Blazor Web App
+- Interactive Server render mode
+- C#
+- Entity Framework Core
+- SQLite for the prototype
+- ASP.NET Core Identity for staff authentication
+- Bootstrap 5 plus custom CSS
+- A locally packaged icon set such as Bootstrap Icons
+- ZXing.Net or another dependable .NET library for Code 128 barcode generation
+- xUnit for automated tests
+
+Avoid:
+
+- React, Angular, Vue, or unnecessary JavaScript frameworks
+- Paid UI libraries
+- Cloud services
+- External CDNs
+- Microservices
+- Docker unless it has a clear prototype benefit
+- Payroll or official employee-system integrations
+
+All frontend assets must work without internet access.
+
+3. PROTOTYPE PURPOSE
+
+A driver uses a touch-screen kiosk to:
+
+1. Enter or scan a badge number.
+2. Validate it against the driver database.
+3. See the matching name and confirm identity.
+4. Generate the driver's single cash-envelope record for the current Toronto business date.
+5. Preview and print a barcode label.
+6. Attach the label to the cash envelope.
+
+Later, an operator:
+
+1. Scans the envelope barcode.
+2. Sees the matching record.
+3. Marks the envelope as received.
+4. Receives clear warnings for invalid, cancelled, or already-received envelopes.
+
+Managers can search records, review details and audit history, maintain prototype drivers, and view a useful dashboard.
+
+The prototype must run completely on one Windows computer using seeded demonstration data.
+
+4. SECURITY AND PRIVACY RULES
+
+- Never encode a badge number, driver name, cash amount, or other personal information in the barcode.
+- The barcode contains only an opaque public envelope reference.
+- Never calculate the public reference directly from the badge number.
+- Show the complete badge only during initial kiosk entry and on specifically authorized staff screens when necessary.
+- Mask badges in lists and general staff views, for example: ••••4821.
+- Do not collect or display the cash amount in this prototype.
+- Create an audit event for every important action.
+- Never physically delete envelope records through the UI.
+- Store timestamps in UTC and display them in Toronto local time.
+- Store BusinessDate as the Toronto local DateOnly used for the one-envelope-per-day rule.
+- Validate all input on the server.
+- Protect staff pages with authorization policies.
+- Use antiforgery protection where applicable.
+- Do not unnecessarily log badge numbers, personal information, authentication secrets, or barcode values.
+- Provide a generic error page that does not expose stack traces.
+- Rate-limit repeated failed badge lookups.
+
+5. IDENTIFIER DESIGN
+
+Each envelope has:
+
+- Internal primary key: GUID/UUID.
+- Public reference: readable, opaque, unique identifier such as CE-20260810-7K4M9Q.
+
+Requirements:
+
+- CE is a harmless prefix.
+- The date portion represents the Toronto business date.
+- The random portion uses uppercase characters and excludes ambiguous characters.
+- The complete public reference is unique.
+- Add a unique database index.
+- Safely retry in the unlikely event of a collision.
+- Encode only the public reference in the Code 128 barcode.
+- Do not expose the badge number in the reference or barcode.
+
+6. BUSINESS RULES
+
+- Each driver can generate only one envelope per Toronto business date.
+- Add BusinessDate to CashEnvelope as a Toronto local DateOnly.
+- Enforce uniqueness in both the application service and database.
+- Add a unique database index on (DriverId, BusinessDate).
+- Concurrent generation requests must not create duplicate envelopes.
+- When today's envelope already exists, show: "An envelope has already been created for you today. Please contact an operator if you need help."
+- Operators can view the existing record but cannot create another envelope for the driver.
+- Only active drivers can generate envelopes.
+- A driver must confirm the displayed identity before generation.
+- A newly generated envelope has status Generated.
+- A confirmed successful print changes it to Printed.
+- Operator acceptance changes it to Received.
+- An authorized operator can reprint a label only after entering a reason.
+- Reprinting does not create another envelope.
+- Every confirmed print or reprint increments PrintCount and creates a PrintEvent.
+- A received envelope cannot be received again.
+- Duplicate scans show a clear warning and do not create duplicate receipt activity.
+- Operators cannot change the driver, business date, or public reference after generation.
+- A manager can cancel a Generated or Printed envelope only with a required reason.
+- A Received envelope cannot be cancelled through the normal UI.
+- Cancelling today's envelope does not permit the driver to generate a replacement. A future replacement workflow requires an explicit, audited management override and is outside this prototype.
+
+Statuses:
+
+- Generated
+- Printed
+- Received
+- Cancelled
+
+7. USER ROLES
+
+Driver kiosk:
+
+- No staff login.
+- Can only validate an active badge, confirm identity, and generate today's envelope.
+- Automatically resets after completion or inactivity.
+- Must not expose search, administration, dashboard, staff navigation, or previous driver information.
+
+Operator:
+
+- Must sign in.
+- Can receive envelopes by scanner or keyboard.
+- Can view current envelope details and recent operational records.
+- Can search envelopes.
+- Can reprint with a required reason.
+
+Manager:
+
+- Has all Operator abilities.
+- Can view dashboards and reports.
+- Can maintain prototype driver records.
+- Can cancel eligible envelopes.
+- Can view audit history.
+
+Administrator:
+
+- Has all Manager abilities.
+- Can manage staff accounts and roles if practical for the prototype.
+
+Seed demonstration accounts and document their credentials in README.md. Do not require password changes during the demo.
+
+8. REQUIRED SCREENS
+
+8.1 Welcome/mode screen
+
+- Attractive landing page with large cards for Driver Kiosk, Operator Receiving, and Manager Dashboard.
+- Banner: "Management Approval Prototype — Demonstration Data Only."
+- Do not use the official TTC logo or imply official endorsement.
+- Use a professional transit-inspired palette: red, charcoal, white, and accessible neutral colours.
+
+8.2 Driver kiosk
+
+Design primarily for a 15-inch touch display at 1366×768.
+
+- Full-screen kiosk layout.
+- Very large touch targets.
+- Large badge-number display.
+- On-screen numeric keypad with Backspace and Clear.
+- Physical keyboard support.
+- Keyboard-wedge badge-scanner support.
+- Prominent Continue button.
+- Progress indicator: Identify, Confirm, Print, Complete.
+- No staff navigation.
+- Short, helpful instructions.
+- Strong visible focus states and high contrast.
+- Never rely on colour alone.
+
+Badge lookup:
+
+- Badge number is required and must match a configured format.
+- Unknown and inactive badges use the same safe message: "We could not validate this badge. Please check the number or ask an operator for help."
+- Rate-limit repeated failures.
+- Clear the badge after failure or inactivity.
+
+8.3 Driver confirmation
+
+Show:
+
+- Driver name.
+- Masked badge number.
+- Toronto date.
+- Neutral initials avatar.
+- "Yes, this is me" button.
+- "No, go back" button.
+
+Do not generate an envelope until the driver confirms.
+
+8.4 Existing-envelope screen
+
+If the driver already has an envelope for the current Toronto business date:
+
+- Do not create another record.
+- Show the safe duplicate message specified in the business rules.
+- Do not reveal more record information than the kiosk needs.
+- Provide Finish/Reset and Contact Operator guidance.
+- Do not allow kiosk reprint or replacement generation.
+
+8.5 Label preview and printing
+
+Show a realistic label containing:
+
+- CASH ENVELOPE.
+- Public envelope reference.
+- Code 128 barcode.
+- Human-readable reference below the barcode.
+- Toronto local date and time.
+- "Attach this label securely to the envelope."
+
+Do not print a driver name or badge number on the label.
+
+Printing requirements:
+
+- Print-optimized HTML/CSS.
+- Print button invokes the browser print dialog.
+- Printed output excludes navigation and unrelated content.
+- Target a common 4×2-inch label while remaining usable on Letter/A4 paper.
+- Include an explicit development-only "Simulate successful print" fallback.
+- Opening the preview does not mark it Printed.
+- Record a print only after explicit user confirmation or simulation.
+- Document that browser printing cannot reliably confirm physical printer success.
+
+8.6 Completion screen
+
+- Large success indicator.
+- Envelope reference.
+- Short instruction to attach the label.
+- Finish button.
+- Automatic reset countdown.
+- Clear all driver information after reset.
+
+8.7 Operator receiving
+
+- Autofocused scan field.
+- Keyboard-wedge scanner support.
+- Enter key submits.
+- Manual-reference fallback.
+- Large result panel.
+- Clear success, warning, and error states.
+- Optional short sound cue with a mute control.
+- Restore scan-field focus after processing.
+
+For a valid outstanding envelope, show:
+
+- Public reference.
+- Driver name.
+- Masked badge.
+- Business date and generated date/time.
+- Current status.
+- Receive button.
+
+After acceptance:
+
+- Set status to Received.
+- Store receiving user and UTC timestamp.
+- Create an audit event.
+- Show clear success confirmation.
+
+Correctly handle unknown reference, invalid format, already received, cancelled, duplicate scan, and concurrent receipt attempts.
+
+8.8 Transaction search
+
+Authorized users can filter by:
+
+- Envelope reference.
+- Badge number.
+- Driver name.
+- Status.
+- Business date/generated date range.
+- Received date range.
+
+Provide sortable results, pagination, empty state, Clear Filters, masked badge values, and a Details action. Add CSV export only if it does not delay or weaken core functionality.
+
+8.9 Envelope details
+
+Show:
+
+- Reference and barcode.
+- Driver and masked badge.
+- Business date and status.
+- Generated, printed, received, and cancelled timestamps as applicable.
+- Print count.
+- Receiving operator.
+- Audit timeline.
+- Authorized reprint action.
+- Manager cancellation action when allowed.
+
+Reprint and cancellation use confirmation dialogs and require reasons.
+
+8.10 Manager dashboard
+
+Database-driven cards:
+
+- Generated today.
+- Printed today.
+- Received today.
+- Outstanding.
+- Cancelled today.
+
+Also show recent activity, outstanding envelopes grouped by age, status distribution, and—if cleanly achievable without a heavy dependency—a seven-day generated-versus-received chart. Include quick links to Receiving and Search.
+
+8.11 Driver administration
+
+Manager-only:
+
+- List, search, and filter drivers.
+- Add driver.
+- Edit display name and badge number.
+- Activate/deactivate driver.
+- Prevent duplicate badge numbers.
+- Never delete a driver with transaction history.
+
+9. UX QUALITY REQUIREMENTS
+
+The interface must resemble a real internal transit-operations product, not the default Blazor template.
+
+- Responsive layouts.
+- Consistent spacing, typography, cards, controls, and feedback.
+- Touch targets approximately 48×48 CSS pixels or larger.
+- Accessible labels and semantic markup.
+- Keyboard navigation.
+- Visible focus indicators.
+- Clear primary/secondary/destructive button hierarchy.
+- Loading indicators for asynchronous work.
+- Disable controls while submitting.
+- Prevent double submission.
+- Confirmation dialogs for important actions.
+- Toast or inline feedback.
+- Purposeful empty states.
+- Friendly validation messages.
+- Screen-reader-friendly status announcements.
+- WCAG AA colour contrast.
+- Reduced-motion support.
+- No horizontal scrolling at 1366×768.
+- Clean narrow/mobile fallback.
+- English-only prototype, but centralize UI text so localization can be added later.
+- Consistent staff application shell and a separate minimal kiosk shell.
+
+10. DATA MODEL
+
+Driver:
+
+- Id
+- BadgeNumber
+- DisplayName
+- IsActive
+- CreatedAtUtc
+- UpdatedAtUtc
+
+CashEnvelope:
+
+- Id
+- PublicReference
+- DriverId
+- BusinessDate (Toronto local DateOnly)
+- Status
+- GeneratedAtUtc
+- PrintedAtUtc
+- ReceivedAtUtc
+- CancelledAtUtc
+- ReceivedByUserId
+- CancelledByUserId
+- CancellationReason
+- PrintCount
+- ConcurrencyToken
+
+PrintEvent:
+
+- Id
+- CashEnvelopeId
+- PrintedAtUtc
+- PrintedByType: DriverKiosk or Staff
+- PrintedByUserId when applicable
+- IsReprint
+- Reason
+
+AuditEvent:
+
+- Id
+- EventType
+- EntityType
+- EntityId
+- ActorType
+- ActorUserId
+- OccurredAtUtc
+- SafeDescription
+- CorrelationId
+
+Add correct relationships, required fields, length constraints, enum conversions, query indexes, optimistic concurrency, migrations, and seed data.
+
+Required database constraints include:
+
+- Unique Driver.BadgeNumber.
+- Unique CashEnvelope.PublicReference.
+- Unique CashEnvelope composite key/index on (DriverId, BusinessDate), regardless of envelope status.
+
+Do not put business logic in UI components. Use application services with clear interfaces.
+
+11. SEED DATA
+
+Seed at least 20 realistic fictional drivers, including active and inactive examples.
+
+Seed envelopes covering Generated, Printed, Received, Cancelled, today's outstanding, and a previous-day outstanding record. Ensure seed data respects the unique (DriverId, BusinessDate) rule.
+
+Seed Operator, Manager, and Administrator accounts. Document fictional credentials and sample badge numbers in README.md.
+
+12. SOLUTION STRUCTURE
+
+Use a maintainable solution, for example:
+
+- src/EnvelopeTracker.Web
+- src/EnvelopeTracker.Core
+- src/EnvelopeTracker.Infrastructure
+- tests/EnvelopeTracker.UnitTests
+- tests/EnvelopeTracker.IntegrationTests
+
+A smaller structure is acceptable if responsibilities remain clean.
+
+Separate domain models, application services, persistence, barcode generation, time, reference generation, UI, authentication, and authorization.
+
+Use dependency injection and strongly typed configuration. Include abstractions such as:
+
+- IEnvelopeService
+- IDriverService
+- IEnvelopeReferenceGenerator
+- IBarcodeGenerator
+- IClock, or use TimeProvider directly
+
+Use TimeProvider so date-sensitive tests are deterministic.
+
+13. TESTS
+
+Add meaningful tests for:
+
+- Valid active-driver lookup.
+- Unknown and inactive driver rejection.
+- Reference format and uniqueness.
+- No badge data in a generated reference.
+- Successful envelope generation.
+- Second envelope attempt for the same driver and Toronto business date is rejected.
+- Cancellation does not allow replacement generation that day.
+- The same driver can generate again on the next Toronto business date.
+- Simultaneous generation requests produce exactly one envelope.
+- Database unique constraint on (DriverId, BusinessDate).
+- Toronto date behavior around midnight and daylight-saving transitions.
+- Successful receipt.
+- Duplicate receipt rejection.
+- Cancelled envelope receipt rejection.
+- Reprint requires a reason.
+- Cancellation authorization and status rules.
+- Valid status transitions.
+- Dashboard calculations.
+- Concurrent receipt attempts.
+- Authorization rules for protected pages/endpoints.
+
+Prefer integration tests for critical workflows.
+
+14. DEMONSTRATION MODE
+
+- Provide a development-only command or protected Manager action to reset seeded demo data.
+- Never expose reset in Production.
+- Include a five-minute presentation script:
+  1. Driver enters sample badge.
+  2. Driver confirms identity.
+  3. System generates and prints today's label.
+  4. Driver tries again and the one-envelope-per-day protection is demonstrated.
+  5. Operator scans and receives the original envelope.
+  6. Manager sees the dashboard update and reviews search/audit history.
+- If practical, provide a development-only panel with sample badge numbers and demo credentials. Make accidental production enablement impossible.
+
+15. DOCUMENTATION
+
+Create README.md containing:
+
+- Product overview.
+- Technology stack.
+- Architecture summary.
+- Prerequisites.
+- Exact package restore commands.
+- Exact database migration/update commands.
+- Exact run commands and local URL.
+- Demo credentials and sample badges.
+- Test commands.
+- Demo-data reset instructions.
+- Five-minute manager presentation script.
+- Scanner assumptions.
+- Browser-printing limitations.
+- Prototype assumptions.
+- Production recommendations.
+- Known limitations.
+
+Also create:
+
+- docs/PRODUCTION-ROADMAP.md
+- docs/SECURITY-NOTES.md
+- docs/DEMO-SCRIPT.md
+
+The production roadmap should mention possible migration to SQL Server or PostgreSQL, centralized hosting, Entra ID, official employee-data integration, Zebra/ZPL printing, offline requirements, monitoring, backups, retention, privacy review, security testing, and deployment hardening. Do not implement these production items now.
+
+16. VISUAL VERIFICATION
+
+After implementation:
+
+1. Run the application.
+2. Open every main screen.
+3. Verify the complete driver workflow.
+4. Verify the one-envelope-per-driver-per-day rejection workflow.
+5. Verify the operator workflow.
+6. Verify manager dashboard, search, details, and audit history.
+7. Check at 1366×768 kiosk, 1920×1080 desktop, and a narrow mobile viewport.
+8. Capture screenshots if browser tooling is available.
+9. Inspect for clipping, overflow, inconsistent spacing, unreadable text, weak contrast, broken focus, and confusing navigation.
+10. Fix all material problems found.
+
+Do not claim visual quality without inspecting the rendered application.
+
+17. DEFINITION OF DONE
+
+Work is complete only when:
+
+- Solution restore succeeds.
+- Database migration applies.
+- Seed data loads.
+- Build succeeds without errors.
+- Automated tests pass.
+- Application starts successfully.
+- Badge validation works.
+- Exactly one envelope can be generated per driver per Toronto business date.
+- Repeated and concurrent generation cannot bypass the rule.
+- Code 128 barcode renders.
+- Printable label works.
+- Operator can receive the envelope.
+- Duplicate scans are rejected.
+- Search and details work.
+- Dashboard values update from stored data.
+- Role authorization works.
+- Audit events are recorded.
+- Main screens have been visually inspected.
+- README instructions have been tested.
+- No secrets are committed.
+- No incomplete core controls or placeholder pages remain.
+
+18. FINAL RESPONSE
+
+When finished, provide:
+
+- Concise summary of what was built.
+- Solution path.
+- Exact commands to run it.
+- Demo URLs.
+- Demo credentials.
+- Sample badge numbers.
+- Test results.
+- Screenshot paths when available.
+- Important prototype limitations.
+- Assumptions made.
+
+Do not merely describe how to build the system. Build it, run it, test it, and verify it.

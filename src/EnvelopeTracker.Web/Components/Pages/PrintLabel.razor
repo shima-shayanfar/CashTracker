@@ -1,0 +1,12 @@
+@page "/print-label/{Id:guid}"
+@rendermode InteractiveServer
+@layout EnvelopeTracker.Web.Components.Layout.PrintLayout
+@inject EnvelopeTracker.Web.Data.ApplicationDbContext Db
+@inject EnvelopeTracker.Web.Services.IBarcodeGenerator Barcode
+@inject IJSRuntime JS
+@using Microsoft.EntityFrameworkCore
+@using EnvelopeTracker.Web.Domain
+<PageTitle>Cash envelope label</PageTitle>
+@if(item is null){<main class="label-error"><h1>Label unavailable</h1><p>The envelope label could not be found.</p></main>}
+else {<main class="print-document"><section class="cash-label" aria-label="Cash envelope label"><header><span class="label-icon">$</span><div><b>CASH ENVELOPE</b><small>Driver cash deposit</small></div></header><div class="label-barcode">@((MarkupString)Barcode.GenerateSvg(item.PublicReference))</div><div class="label-reference">@item.PublicReference</div><div class="label-meta"><span><b>BUSINESS DATE</b>@item.BusinessDate.ToString("MMM dd, yyyy")</span><span><b>GENERATED</b>@Local(item.GeneratedAtUtc)</span></div><footer>ATTACH THIS LABEL SECURELY TO THE ENVELOPE</footer></section><aside class="print-controls"><button class="btn btn-primary" @onclick="Print">Print 4 × 2 label</button><button class="btn btn-outline-dark" @onclick="Close">Close</button><p>In the print dialog, select the 4 × 2 inch label stock, 100% scale, no margins, and turn off browser headers and footers.</p></aside></main>}
+@code {[Parameter]public Guid Id{get;set;}CashEnvelope? item;protected override async Task OnParametersSetAsync()=>item=await Db.CashEnvelopes.AsNoTracking().SingleOrDefaultAsync(x=>x.Id==Id);async Task Print()=>await JS.InvokeVoidAsync("print");async Task Close()=>await JS.InvokeVoidAsync("close");static string Local(DateTime utc){var z=TimeZoneInfo.FindSystemTimeZoneById(OperatingSystem.IsWindows()?"Eastern Standard Time":"America/Toronto");return TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc,DateTimeKind.Utc),z).ToString("MMM dd, yyyy  h:mm tt");}}

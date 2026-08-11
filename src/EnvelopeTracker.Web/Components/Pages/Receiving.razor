@@ -1,0 +1,11 @@
+@page "/receiving"
+@rendermode InteractiveServer
+@attribute [Authorize(Policy="Operator")]
+@inject EnvelopeTracker.Web.Services.IEnvelopeService Envelopes
+@inject AuthenticationStateProvider Auth
+@using EnvelopeTracker.Web.Domain
+<PageTitle>Receiving | EnvelopeTrack</PageTitle><header class="page-head"><div><span class="eyebrow">Operations</span><h1>Receive an envelope</h1><p>Scan the barcode or enter the public reference.</p></div><span class="live-pill">● Scanner ready</span></header>
+<section class="scan-card"><label for="reference">Envelope reference</label><div class="scan-row"><input id="reference" class="form-control scan-input" placeholder="CE-YYYYMMDD-XXXXXX" @bind="reference" @onkeydown="Key" autofocus/><button class="btn btn-primary" @onclick="Find">Find envelope</button></div></section>
+@if(message!=""){<div class="alert @(success?"alert-success":"alert-warning")" role="status">@message</div>}
+@if(item is not null){<section class="result-card"><div><span class="status status-@item.Status.ToString().ToLower()">@item.Status</span><h2>@item.PublicReference</h2><dl class="detail-grid"><div><dt>Driver</dt><dd>@item.Driver.DisplayName</dd></div><div><dt>Badge</dt><dd>@item.Driver.MaskedBadge</dd></div><div><dt>Business date</dt><dd>@item.BusinessDate.ToString("MMM d, yyyy")</dd></div><div><dt>Generated</dt><dd>@Local(item.GeneratedAtUtc)</dd></div></dl></div>@if(item.Status is EnvelopeStatus.Generated or EnvelopeStatus.Printed){<button class="btn btn-success btn-lg" @onclick="Receive">✓ Receive envelope</button>}</section>}
+@code {string reference="",message="";bool success;CashEnvelope? item;async Task Key(KeyboardEventArgs e){if(e.Key=="Enter")await Find();}async Task Find(){var r=await Envelopes.FindAsync(reference);item=r.Value;message=r.Message;success=r.Success;}async Task Receive(){if(item is null)return;var user=(await Auth.GetAuthenticationStateAsync()).User;var r=await Envelopes.ReceiveAsync(item.Id,user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value??"unknown");message=r.Message;success=r.Success;if(r.Value is not null)item=r.Value;}static string Local(DateTime d){var z=TimeZoneInfo.FindSystemTimeZoneById(OperatingSystem.IsWindows()?"Eastern Standard Time":"America/Toronto");return TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(d,DateTimeKind.Utc),z).ToString("MMM d, yyyy h:mm tt");}}
