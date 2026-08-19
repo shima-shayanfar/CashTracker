@@ -13,8 +13,8 @@
 <div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
     <nav class="nav flex-column">
         <div class="nav-item px-3">
-            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span aria-hidden="true">⌂</span> Home
+            <NavLink class="nav-link" href="staff" Match="NavLinkMatch.All">
+                <span aria-hidden="true">⌂</span> Staff home
             </NavLink>
         </div>
 
@@ -30,9 +30,9 @@
                     <NavLink class="nav-link" href="Account/Manage"><span aria-hidden="true">●</span> @context.User.Identity?.Name</NavLink>
                 </div>
                 <div class="nav-item px-3">
-                    <form action="Account/Logout" method="post">
+                    <form action="/Account/Logout" method="post" onclick="event.stopPropagation()">
                         <AntiforgeryToken />
-                        <input type="hidden" name="ReturnUrl" value="@currentUrl" />
+                        <input type="hidden" name="ReturnUrl" value="" />
                         <button type="submit" class="nav-link">
                             Sign out
                         </button>
@@ -41,7 +41,7 @@
             </Authorized>
             <NotAuthorized>
                 <div class="nav-item px-3">
-                    <NavLink class="nav-link" href="Account/Login">
+                    <NavLink class="nav-link" href="Account/Login?returnUrl=%2Fstaff">
                         Staff sign in
                     </NavLink>
                 </div>

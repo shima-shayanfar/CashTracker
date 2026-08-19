@@ -1,0 +1,43 @@
+@page "/staff"
+@attribute [Authorize(Policy="Operator")]
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+<PageTitle>Staff home | EnvelopeTrack</PageTitle>
+
+<header class="staff-home-hero">
+    <div>
+        <span class="eyebrow">Cash operations workspace</span>
+        <h1>Welcome, @displayName</h1>
+        <p>Select a feature available to your assigned role.</p>
+    </div>
+    <span class="role-badge">@roleLabel</span>
+</header>
+
+<section class="feature-section" aria-labelledby="feature-heading">
+    <div class="feature-heading-row">
+        <div><span class="section-number">01</span><h2 id="feature-heading">Your tools</h2></div>
+        <p>Access is based on your signed-in role.</p>
+    </div>
+    <div class="feature-grid">
+        <a class="feature-card feature-card-primary" href="/receiving"><span class="feature-icon" aria-hidden="true">⌁</span><span class="feature-access">Operator</span><h3>Receive envelopes</h3><p>Scan a label, verify the envelope, and record receipt.</p><strong>Open receiving <span aria-hidden="true">→</span></strong></a>
+        <a class="feature-card" href="/search"><span class="feature-icon" aria-hidden="true">⌕</span><span class="feature-access">Operator</span><h3>Search transactions</h3><p>Find envelopes and review status, details, and audit activity.</p><strong>Open search <span aria-hidden="true">→</span></strong></a>
+        <AuthorizeView Roles="Manager,Administrator">
+            <a class="feature-card" href="/dashboard"><span class="feature-icon" aria-hidden="true">▥</span><span class="feature-access feature-access-manager">Manager</span><h3>Operations dashboard</h3><p>Review today’s activity, outstanding work, and status distribution.</p><strong>Open dashboard <span aria-hidden="true">→</span></strong></a>
+            <a class="feature-card" href="/drivers"><span class="feature-icon" aria-hidden="true">♙</span><span class="feature-access feature-access-manager">Manager</span><h3>Driver administration</h3><p>Add, edit, activate, or deactivate prototype drivers.</p><strong>Manage drivers <span aria-hidden="true">→</span></strong></a>
+        </AuthorizeView>
+        <a class="feature-card feature-card-secondary" href="/Account/Manage"><span class="feature-icon" aria-hidden="true">●</span><span class="feature-access">Account</span><h3>My account</h3><p>Review the signed-in staff profile and security settings.</p><strong>Open account <span aria-hidden="true">→</span></strong></a>
+        <a class="feature-card feature-card-secondary" href="/"><span class="feature-icon" aria-hidden="true">E</span><span class="feature-access">Public</span><h3>Driver kiosk</h3><p>Return to the public driver envelope workflow.</p><strong>Open kiosk <span aria-hidden="true">→</span></strong></a>
+    </div>
+</section>
+
+@code {
+    private string displayName = "staff member";
+    private string roleLabel = "Operator";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+        displayName = user.Identity?.Name?.Split('@')[0] ?? "staff member";
+        roleLabel = user.IsInRole("Administrator") ? "Administrator" : user.IsInRole("Manager") ? "Manager" : "Operator";
+    }
+}
