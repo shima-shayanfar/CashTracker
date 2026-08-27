@@ -65,6 +65,8 @@ artifacts/
 .dotnet/
 *.db-shm
 *.db-wal
+src/EnvelopeTracker.Web/Data/*.db
+src/EnvelopeTracker.Web/Data/keys/
 
 # ASP.NET Scaffolding
 ScaffoldingReadMe.txt

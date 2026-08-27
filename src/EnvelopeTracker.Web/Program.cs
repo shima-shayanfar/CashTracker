@@ -11,10 +11,23 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
 
+var dataDirectory = builder.Configuration["Storage:DataDirectory"];
+if (string.IsNullOrWhiteSpace(dataDirectory))
+{
+    dataDirectory = Path.Combine(builder.Environment.ContentRootPath, "Data");
+}
+else if (!Path.IsPathRooted(dataDirectory))
+{
+    dataDirectory = Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, dataDirectory));
+}
+
+Directory.CreateDirectory(dataDirectory);
+
 // Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
-builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(builder.Environment.ContentRootPath, "Data", "keys")));
+builder.Services.AddDataProtection()
+    .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(dataDirectory, "keys")));
 
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddScoped<IdentityUserAccessor>();
@@ -28,7 +41,8 @@ builder.Services.AddAuthentication(options =>
     })
     .AddIdentityCookies();
 
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? $"DataSource={Path.Combine(dataDirectory, "app.db")};Cache=Shared";
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlite(connectionString));
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();

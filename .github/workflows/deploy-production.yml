@@ -1,0 +1,131 @@
+name: Deploy production
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+env:
+  DOTNET_VERSION: 9.0.x
+  PROJECT_PATH: src/EnvelopeTracker.Web/EnvelopeTracker.Web.csproj
+  SOLUTION_PATH: EnvelopeTracker.sln
+  PUBLISH_PATH: ${{ github.workspace }}/publish
+  AZURE_WEBAPP_NAME: EnvelopeTracker
+  AZURE_RESOURCE_GROUP: Prototyping
+
+jobs:
+  build-and-test:
+    name: Build, test, and publish
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+          cache: true
+          cache-dependency-path: '**/*.csproj'
+
+      - name: Restore dependencies
+        run: dotnet restore "${{ env.SOLUTION_PATH }}"
+
+      - name: Build Release
+        run: dotnet build "${{ env.SOLUTION_PATH }}" --configuration Release --no-restore
+
+      - name: Run tests
+        run: dotnet test "${{ env.SOLUTION_PATH }}" --configuration Release --no-build --logger "trx;LogFileName=test-results.trx"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: '**/TestResults/*.trx'
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Publish application
+        run: dotnet publish "${{ env.PROJECT_PATH }}" --configuration Release --no-build --output "${{ env.PUBLISH_PATH }}"
+
+      - name: Verify deployment package
+        shell: bash
+        run: |
+          test -f "${{ env.PUBLISH_PATH }}/EnvelopeTracker.Web.dll"
+          test ! -e "${{ env.PUBLISH_PATH }}/Data/app.db"
+          test ! -d "${{ env.PUBLISH_PATH }}/Data/keys"
+
+      - name: Upload published artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-app
+          path: ${{ env.PUBLISH_PATH }}
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    name: Deploy to Azure App Service
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://${{ env.AZURE_WEBAPP_NAME }}.azurewebsites.net
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Download published artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: production-app
+          path: publish
+
+      - name: Sign in to Azure with OIDC
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Configure persistent application storage
+        shell: bash
+        run: |
+          az webapp config appsettings set \
+            --resource-group "${{ env.AZURE_RESOURCE_GROUP }}" \
+            --name "${{ env.AZURE_WEBAPP_NAME }}" \
+            --settings \
+              ASPNETCORE_ENVIRONMENT=Production \
+              Storage__DataDirectory='D:\home\data\EnvelopeTracker'
+
+      - name: Deploy published application
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ env.AZURE_WEBAPP_NAME }}
+          package: publish
+
+      - name: Verify production responds
+        shell: bash
+        run: |
+          for attempt in {1..12}; do
+            status="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 20 "https://${{ env.AZURE_WEBAPP_NAME }}.azurewebsites.net/")"
+            if [ "$status" = "200" ]; then
+              exit 0
+            fi
+            echo "Attempt $attempt returned HTTP $status"
+            sleep 10
+          done
+          exit 1
+
+      - name: Sign out of Azure
+        if: always()
+        run: az logout
